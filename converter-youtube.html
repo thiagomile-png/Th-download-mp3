@@ -583,7 +583,8 @@
     <footer class="rodape">
         © 2026 by: Thiago Sena. Todos os direitos reservados.
     </footer>
-                  <script>
+    
+        <script>
         const btnMobile = document.getElementById('btnMobile');
         const menuNavegacao = document.getElementById('menuNavegacao');
         if (btnMobile && menuNavegacao) {
@@ -592,6 +593,7 @@
                 btnMobile.setAttribute('aria-expanded', aberto);
             });
         }
+
         const btnColar = document.getElementById('btnColar');
         const urlYoutube = document.getElementById('urlYoutube');
         const formYoutube = document.getElementById('formYoutube');
@@ -604,10 +606,14 @@
             margin: 14px 0 18px 0;
             padding: 12px;
             border-radius: 12px;
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid rgba(255, 255, 255, 0.14);
-        
-        urlYoutube.parentElement.insertAdjacentElement('afterend', previewContainer);
+            background: rgba(0, 86, 179, 0.06);
+            border: 1px solid rgba(0, 86, 179, 0.18);
+            text-align: left;
+        `;
+
+        if (urlYoutube && urlYoutube.parentElement) {
+            urlYoutube.parentElement.insertAdjacentElement('afterend', previewContainer);
+        }
 
         let ultimoVideoId = "";
         let timerBusca = null;
@@ -615,9 +621,8 @@
         function extrairIdYoutube(url) {
             const regex = /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/|v\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
             const match = url.match(regex);
-            return match ? match : null;
+            return match ? match[1] : null;
         }
-
         function desenharCartaoPrevia({ videoId, titulo, canal, duracao, carregando = false }) {
             const thumbUrl = `https://ytimg.com{videoId}/hqdefault.jpg`;
             previewContainer.style.display = 'block';
@@ -636,7 +641,7 @@
                             <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${canal || 'YouTube'}</span>
                         </div>
                     </div>
-                    <button type="button" id="btnLimparPrevia" title="Limpar link" style="background: rgba(255,255,255,0.08); border: none; color: inherit; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; font-size: 1rem; flex-shrink: 0;">×</button>
+                    <button type="button" id="btnLimparPrevia" title="Limpar link" style="background: rgba(0,0,0,0.08); border: none; color: inherit; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; font-size: 1rem; flex-shrink: 0;">×</button>
                 </div>
             `;
 
@@ -667,19 +672,6 @@
             });
 
             try {
-                const resOembed = await fetch(`https://youtube.com{videoId}&format=json`);
-                if (resOembed.ok) {
-                    const data = await resOembed.json();
-                    desenharCartaoPrevia({
-                        videoId,
-                        titulo: data.title,
-                        canal: data.author_name,
-                        carregando: false
-                    });
-                }
-            } catch (_) {}
-
-            try {
                 const resInfo = await fetch("/info", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
@@ -700,119 +692,121 @@
             } catch (_) {}
         }
 
-        btnColar.addEventListener('click', async () => {
-            try {
-                const texto = await navigator.clipboard.readText();
-                urlYoutube.value = texto;
-                carregarPrevia(texto);
-            } catch (e) {
-                urlYoutube.focus();
-            }
-        });
+        if (btnColar) {
+            btnColar.addEventListener('click', async () => {
+                try {
+                    const texto = await navigator.clipboard.readText();
+                    urlYoutube.value = texto;
+                    carregarPrevia(texto);
+                } catch (e) {
+                    urlYoutube.focus();
+                }
+            });
+        }
 
-        urlYoutube.addEventListener('input', () => {
-            clearTimeout(timerBusca);
-            timerBusca = setTimeout(() => {
-                carregarPrevia(urlYoutube.value);
-            }, 250);
-        });
-    </script>
+        if (urlYoutube) {
+            urlYoutube.addEventListener('input', () => {
+                clearTimeout(timerBusca);
+                timerBusca = setTimeout(() => {
+                    carregarPrevia(urlYoutube.value);
+                }, 250);
+            });
+        }
 
-        <script>
-        function renderizarBarraProgresso(porcentagem, mensagem, cor = "#ef4444") {
+            function renderizarBarraProgresso(porcentagem, mensagem, cor = "#0056b3") {
             if (!avisoBox) return;
+            avisoBox.style.display = 'block';
             avisoBox.classList.add('visivel');
             avisoBox.innerHTML = `
                 <div style="margin-bottom: 8px; display: flex; justify-content: space-between; font-size: 0.9rem;">
                     <span>${mensagem}</span>
                     <strong>${porcentagem}%</strong>
                 </div>
-                <div style="width: 100%; height: 10px; background: rgba(255,255,255,0.12); border-radius: 6px; overflow: hidden;">
+                <div style="width: 100%; height: 10px; background: rgba(0, 0, 0, 0.1); border-radius: 6px; overflow: hidden;">
                     <div style="width: ${porcentagem}%; height: 100%; background: ${cor}; transition: width 0.35s ease;"></div>
                 </div>
             `;
         }
 
-        formYoutube.addEventListener('submit', async (e) => {
-            e.preventDefault();
+        if (formYoutube) {
+            formYoutube.addEventListener('submit', async (e) => {
+                e.preventDefault();
 
-            const url = urlYoutube.value.trim();
-            if (!url) return;
+                const url = urlYoutube.value.trim();
+                if (!url) return;
 
-            const radioQualidade = document.querySelector('input[type="radio"]:checked');
-            const qualidade = radioQualidade ? radioQualidade.value : "192";
+                const radioQualidade = document.querySelector('input[type="radio"]:checked');
+                const qualidade = radioQualidade ? radioQualidade.value : "192";
 
-            const btnSubmit = formYoutube.querySelector('button[type="submit"]');
-            const textoOriginalBotao = btnSubmit ? btnSubmit.innerHTML : "Buscar e Converter Áudio";
+                const btnSubmit = formYoutube.querySelector('button[type="submit"]');
+                const textoOriginalBotao = btnSubmit ? btnSubmit.innerHTML : "Buscar e Converter Áudio";
 
-            if (btnSubmit) {
-                btnSubmit.disabled = true;
-                btnSubmit.innerHTML = "Convertendo... Aguarde";
-            }
-
-            renderizarBarraProgresso(2, "Iniciando tarefa no servidor...");
-
-            try {
-                const initRes = await fetch("/iniciar-conversao", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ url, qualidade })
-                });
-
-                if (!initRes.ok) {
-                    throw new Error("Não foi possível iniciar a conversão.");
-                }
-
-                const { job_id } = await initRes.json();
-
-                await new Promise((resolve, reject) => {
-                    const intervalo = setInterval(async () => {
-                        try {
-                            const progRes = await fetch(`/progresso/${job_id}`);
-                            if (!progRes.ok) {
-                                clearInterval(intervalo);
-                                reject(new Error("Perda de conexão ao consultar progresso."));
-                                return;
-                            }
-
-                            const dados = await progRes.json();
-
-                            if (dados.erro) {
-                                clearInterval(intervalo);
-                                reject(new Error(dados.status));
-                                return;
-                            }
-
-                            renderizarBarraProgresso(dados.progresso, dados.status);
-
-                            if (dados.concluido) {
-                                clearInterval(intervalo);
-                                resolve();
-                            }
-                        } catch (err) {
-                            clearInterval(intervalo);
-                            reject(err);
-                        }
-                    }, 1000);
-                });
-
-                renderizarBarraProgresso(100, "Concluído! Baixando arquivo MP3...", "#22c55e");
-                window.location.href = `/baixar/${job_id}`;
-
-            } catch (erro) {
-                if (avisoBox) {
-                    avisoBox.classList.add('visivel');
-                    avisoBox.innerHTML = `<strong>Erro:</strong> ${erro.message}`;
-                }
-            } finally {
                 if (btnSubmit) {
-                    btnSubmit.disabled = false;
-                    btnSubmit.innerHTML = textoOriginalBotao;
+                    btnSubmit.disabled = true;
+                    btnSubmit.innerHTML = "Convertendo... Aguarde";
                 }
-            }
-        });
+
+                renderizarBarraProgresso(2, "Iniciando tarefa no servidor...");
+
+                try {
+                    const initRes = await fetch("/iniciar-conversao", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ url, qualidade })
+                    });
+
+                    const initData = await initRes.json();
+                    if (!initRes.ok) {
+                        throw new Error(initData.detail || "Não foi possível iniciar a conversão.");
+                    }
+
+                    const { job_id } = initData;
+
+                    await new Promise((resolve, reject) => {
+                        const intervalo = setInterval(async () => {
+                            try {
+                                const progRes = await fetch(`/progresso/${job_id}`);
+                                const progData = await progRes.json();
+
+                                if (!progRes.ok) {
+                                    clearInterval(intervalo);
+                                    reject(new Error(progData.detail || "Erro ao verificar progresso."));
+                                    return;
+                                }
+
+                                if (progData.erro) {
+                                    clearInterval(intervalo);
+                                    reject(new Error(progData.status || "Falha na conversão."));
+                                    return;
+                                }
+
+                                renderizarBarraProgresso(progData.progresso, progData.status);
+
+                                if (progData.concluido) {
+                                    clearInterval(intervalo);
+                                    renderizarBarraProgresso(100, "Download iniciado!", "#10b981");
+                                    window.location.href = `/baixar/${job_id}`;
+                                    resolve();
+                                }
+                            } catch (err) {
+                                clearInterval(intervalo);
+                                reject(err);
+                            }
+                        }, 1500);
+                    });
+                } catch (erro) {
+                    renderizarBarraProgresso(100, erro.message || "Erro inesperado.", "#dc2626");
+                } finally {
+                    if (btnSubmit) {
+                        btnSubmit.disabled = false;
+                        btnSubmit.innerHTML = textoOriginalBotao;
+                    }
+                }
+            });
+        }
     </script>
 
+                  
   
 </body>
 </html>
