@@ -467,7 +467,7 @@
 
             <a href="index.html" class="badge-status" style="text-decoration: none;">
                 <span class="badge-dot"></span>
-                Conversor Local MP3
+                YouTube
             </a>
 
             <nav class="menu-navegacao" id="menuNavegacao" aria-label="Menu Principal">
@@ -533,7 +533,7 @@
             </div>
 
             <h1>Converter do YouTube</h1>
-            <p class="subtitulo">Cole o link do vídeo abaixo para preparar a extração do áudio em MP3.</p>
+            <p class="subtitulo">Cole um link do YouTube para identificar o vídeo e assistir pelo player oficial.</p>
 
             <form id="formYoutube">
                 <div class="campo-url-grupo">
@@ -544,38 +544,14 @@
                     </div>
                 </div>
 
-                <div class="seletor-formato">
-                    <div class="opcao-kbps">
-                        <input type="radio" name="qualidadeYt" id="yt128" value="128">
-                        <label for="yt128">
-                            <span class="kbps-valor">128 kbps</span>
-                            <span class="kbps-desc">Padrão</span>
-                        </label>
-                    </div>
-                    <div class="opcao-kbps">
-                        <input type="radio" name="qualidadeYt" id="yt192" value="192" checked>
-                        <label for="yt192">
-                            <span class="kbps-valor">192 kbps</span>
-                            <span class="kbps-desc">Equilibrado</span>
-                        </label>
-                    </div>
-                    <div class="opcao-kbps">
-                        <input type="radio" name="qualidadeYt" id="yt320" value="320">
-                        <label for="yt320">
-                            <span class="kbps-valor">320 kbps</span>
-                            <span class="kbps-desc">Máxima</span>
-                        </label>
-                    </div>
-                </div>
-
                 <button type="submit" class="botao-acao">
-                    Buscar e Converter Áudio
+                    Consultar vídeo
                 </button>
             </form>
 
             <div class="aviso-box" id="avisoBox">
-                <strong id="avisoTitulo">Atenção: Integração com Servidor Necessária</strong>
-                <span id="avisoTexto">Por motivos de segurança dos navegadores (CORS), o download direto de links do YouTube exige um servidor backend (Node.js/Python com yt-dlp). Se você já possui o arquivo de vídeo salvo no seu dispositivo, use o <a href="index.html" style="color: var(--primary); font-weight: 600;">Conversor Local MP3</a> para extrair o áudio instantaneamente!</span>
+                <strong id="avisoTitulo">Sobre downloads</strong>
+                <span id="avisoTexto">Por motivos de segurança dos navegadores (CORS), o download direto de links do YouTube exige um servidor backend (Node.js/Python com yt-dlp). Se você já possui o arquivo de vídeo salvo no seu dispositivo, use o <a href="index.html" style="color: var(--primary); font-weight: 600;">YouTube</a> para extrair o áudio instantaneamente!</span>
             </div>
         </div>
     </main>
@@ -590,7 +566,7 @@
         if (btnMobile && menuNavegacao) {
             btnMobile.addEventListener('click', () => {
                 const aberto = menuNavegacao.classList.toggle('aberto');
-                btnMobile.setAttribute('aria-expanded', aberto);
+                btnMobile.setAttribute('aria-expanded', String(aberto));
             });
         }
 
@@ -602,104 +578,120 @@
         const previewContainer = document.createElement('div');
         previewContainer.id = 'videoPreview';
         previewContainer.style.cssText = `
-            display: none;
-            margin: 14px 0 18px 0;
-            padding: 12px;
-            border-radius: 12px;
-            background: rgba(0, 86, 179, 0.06);
-            border: 1px solid rgba(0, 86, 179, 0.18);
-            text-align: left;
+            display:none; margin:14px 0 18px; padding:12px;
+            border-radius:12px; background:rgba(0,86,179,.06);
+            border:1px solid rgba(0,86,179,.18); text-align:left;
         `;
-
         if (urlYoutube && urlYoutube.parentElement) {
             urlYoutube.parentElement.insertAdjacentElement('afterend', previewContainer);
         }
 
-        let ultimoVideoId = "";
+        let ultimoVideoId = '';
         let timerBusca = null;
 
-        function extrairIdYoutube(url) {
-            const regex = /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/|v\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
-            const match = url.match(regex);
-            return match ? match[1] : null;
+        function extrairIdYoutube(valor) {
+            try {
+                const u = new URL(valor);
+                const host = u.hostname.toLowerCase().replace(/^www\./, '').replace(/^m\./, '');
+                let id = '';
+                if (host === 'youtu.be') {
+                    id = u.pathname.split('/').filter(Boolean)[0] || '';
+                } else if (host === 'youtube.com') {
+                    if (u.pathname === '/watch') id = u.searchParams.get('v') || '';
+                    else {
+                        const partes = u.pathname.split('/').filter(Boolean);
+                        if (['embed', 'shorts', 'live', 'v'].includes(partes[0])) id = partes[1] || '';
+                    }
+                }
+                return /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
+            } catch (_) {
+                return null;
+            }
         }
-        function desenharCartaoPrevia({ videoId, titulo, canal, duracao, carregando = false }) {
-            const thumbUrl = `https://ytimg.com{videoId}/hqdefault.jpg`;
+
+        function mostrarAviso(titulo, mensagem) {
+            if (!avisoBox) return;
+            avisoBox.style.display = 'block';
+            avisoBox.classList.add('visivel');
+            avisoBox.innerHTML = `<strong>${titulo}</strong><span>${mensagem}</span>`;
+        }
+
+        function desenharCartaoPrevia({videoId, titulo, canal, carregando = false}) {
+            const thumbUrl = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+            const watchUrl = `https://www.youtube.com/watch?v=${videoId}`;
             previewContainer.style.display = 'block';
             previewContainer.innerHTML = `
-                <div style="display: flex; gap: 14px; align-items: center;">
-                    <div style="position: relative; width: 124px; height: 70px; flex-shrink: 0; border-radius: 8px; overflow: hidden; background: #000;">
-                        <img src="${thumbUrl}" alt="Capa" style="width: 100%; height: 100%; object-fit: cover;">
-                        ${duracao ? `<span style="position: absolute; bottom: 4px; right: 4px; background: rgba(0,0,0,0.85); color: #fff; font-size: 0.7rem; font-weight: 600; padding: 2px 5px; border-radius: 4px;">${duracao}</span>` : ''}
+                <div style="display:flex;gap:14px;align-items:center;">
+                    <div style="width:124px;height:70px;flex-shrink:0;border-radius:8px;overflow:hidden;background:#000;">
+                        <img src="${thumbUrl}" alt="Capa do vídeo" style="width:100%;height:100%;object-fit:cover;">
                     </div>
-                    <div style="flex: 1; min-width: 0;">
-                        <div style="font-weight: 600; font-size: 0.95rem; line-height: 1.35; margin-bottom: 5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; opacity: ${carregando ? '0.6' : '1'};">
-                            ${titulo}
-                        </div>
-                        <div style="display: flex; align-items: center; gap: 6px; font-size: 0.8rem; opacity: 0.75;">
-                            <span style="display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #ef4444;"></span>
-                            <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${canal || 'YouTube'}</span>
-                        </div>
+                    <div style="flex:1;min-width:0;">
+                        <div style="font-weight:600;font-size:.95rem;line-height:1.35;margin-bottom:5px;overflow-wrap:anywhere;opacity:${carregando ? '.6' : '1'};">${titulo}</div>
+                        <div style="font-size:.8rem;opacity:.75;">${canal || 'YouTube'}</div>
+                        <a href="${watchUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:7px;color:var(--primary);font-weight:600;font-size:.85rem;">Abrir no YouTube</a>
                     </div>
-                    <button type="button" id="btnLimparPrevia" title="Limpar link" style="background: rgba(0,0,0,0.08); border: none; color: inherit; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; font-size: 1rem; flex-shrink: 0;">×</button>
+                    <button type="button" id="btnLimparPrevia" aria-label="Limpar link" style="background:rgba(0,0,0,.08);border:0;width:28px;height:28px;border-radius:50%;cursor:pointer;">×</button>
+                </div>
+                <div style="position:relative;margin-top:14px;padding-top:56.25%;border-radius:10px;overflow:hidden;background:#000;">
+                    <iframe title="Player oficial do YouTube" src="https://www.youtube-nocookie.com/embed/${videoId}"
+                        style="position:absolute;inset:0;width:100%;height:100%;border:0;"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
                 </div>
             `;
-
             document.getElementById('btnLimparPrevia').addEventListener('click', () => {
                 urlYoutube.value = '';
                 previewContainer.style.display = 'none';
+                previewContainer.innerHTML = '';
                 ultimoVideoId = '';
                 urlYoutube.focus();
             });
         }
 
-        async function carregarPrevia(url) {
-            const videoId = extrairIdYoutube(url.trim());
+        async function carregarPrevia(valor) {
+            const videoId = extrairIdYoutube(valor.trim());
             if (!videoId) {
                 previewContainer.style.display = 'none';
-                ultimoVideoId = "";
+                previewContainer.innerHTML = '';
+                ultimoVideoId = '';
+                if (valor.trim()) mostrarAviso('Link inválido', 'Cole um endereço válido do YouTube.');
                 return;
             }
-
             if (videoId === ultimoVideoId) return;
             ultimoVideoId = videoId;
-
-            desenharCartaoPrevia({
-                videoId,
-                titulo: "Carregando título...",
-                canal: "YouTube",
-                carregando: true
-            });
+            desenharCartaoPrevia({videoId, titulo:'Buscando informações do vídeo...', canal:'YouTube', carregando:true});
 
             try {
-                const resInfo = await fetch("/info", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ url: `https://youtube.com{videoId}` })
+                const resposta = await fetch('/info', {
+                    method:'POST',
+                    headers:{'Content-Type':'application/json'},
+                    body:JSON.stringify({url:`https://www.youtube.com/watch?v=${videoId}`})
                 });
-                if (resInfo.ok) {
-                    const info = await resInfo.json();
-                    if (ultimoVideoId === videoId) {
-                        desenharCartaoPrevia({
-                            videoId,
-                            titulo: info.titulo,
-                            canal: info.canal,
-                            duracao: info.duracao,
-                            carregando: false
-                        });
-                    }
+                const dados = await resposta.json();
+                if (!resposta.ok) throw new Error(dados.detail || 'Não foi possível consultar este vídeo.');
+                if (ultimoVideoId === videoId) {
+                    desenharCartaoPrevia({videoId, titulo:dados.titulo || 'Vídeo do YouTube', canal:dados.canal || 'YouTube'});
+                    mostrarAviso('Prévia disponível', 'O vídeo pode ser assistido aqui pelo player oficial. A consulta de informações não gera um arquivo MP3 ou MP4.');
                 }
-            } catch (_) {}
+            } catch (erro) {
+                if (ultimoVideoId === videoId) {
+                    desenharCartaoPrevia({videoId, titulo:'Vídeo do YouTube', canal:'Abra o vídeo no YouTube'});
+                    mostrarAviso('Não foi possível carregar os dados', erro.message);
+                }
+            }
         }
 
         if (btnColar) {
             btnColar.addEventListener('click', async () => {
                 try {
                     const texto = await navigator.clipboard.readText();
-                    urlYoutube.value = texto;
-                    carregarPrevia(texto);
-                } catch (e) {
+                    if (texto) {
+                        urlYoutube.value = texto.trim();
+                        carregarPrevia(texto);
+                    }
+                } catch (_) {
                     urlYoutube.focus();
+                    mostrarAviso('Cole o link', 'Toque no campo e use a opção Colar do teclado do celular.');
                 }
             });
         }
@@ -707,104 +699,23 @@
         if (urlYoutube) {
             urlYoutube.addEventListener('input', () => {
                 clearTimeout(timerBusca);
-                timerBusca = setTimeout(() => {
-                    carregarPrevia(urlYoutube.value);
-                }, 250);
+                timerBusca = setTimeout(() => carregarPrevia(urlYoutube.value), 350);
             });
-        }
-
-            function renderizarBarraProgresso(porcentagem, mensagem, cor = "#0056b3") {
-            if (!avisoBox) return;
-            avisoBox.style.display = 'block';
-            avisoBox.classList.add('visivel');
-            avisoBox.innerHTML = `
-                <div style="margin-bottom: 8px; display: flex; justify-content: space-between; font-size: 0.9rem;">
-                    <span>${mensagem}</span>
-                    <strong>${porcentagem}%</strong>
-                </div>
-                <div style="width: 100%; height: 10px; background: rgba(0, 0, 0, 0.1); border-radius: 6px; overflow: hidden;">
-                    <div style="width: ${porcentagem}%; height: 100%; background: ${cor}; transition: width 0.35s ease;"></div>
-                </div>
-            `;
         }
 
         if (formYoutube) {
-            formYoutube.addEventListener('submit', async (e) => {
-                e.preventDefault();
-
-                const url = urlYoutube.value.trim();
-                if (!url) return;
-
-                const radioQualidade = document.querySelector('input[type="radio"]:checked');
-                const qualidade = radioQualidade ? radioQualidade.value : "192";
-
-                const btnSubmit = formYoutube.querySelector('button[type="submit"]');
-                const textoOriginalBotao = btnSubmit ? btnSubmit.innerHTML : "Buscar e Converter Áudio";
-
-                if (btnSubmit) {
-                    btnSubmit.disabled = true;
-                    btnSubmit.innerHTML = "Convertendo... Aguarde";
+            formYoutube.addEventListener('submit', (evento) => {
+                evento.preventDefault();
+                const videoId = extrairIdYoutube(urlYoutube.value.trim());
+                if (!videoId) {
+                    mostrarAviso('Link inválido', 'Cole um link válido do YouTube antes de continuar.');
+                    return;
                 }
-
-                renderizarBarraProgresso(2, "Iniciando tarefa no servidor...");
-
-                try {
-                    const initRes = await fetch("/iniciar-conversao", {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ url, qualidade })
-                    });
-
-                    const initData = await initRes.json();
-                    if (!initRes.ok) {
-                        throw new Error(initData.detail || "Não foi possível iniciar a conversão.");
-                    }
-
-                    const { job_id } = initData;
-
-                    await new Promise((resolve, reject) => {
-                        const intervalo = setInterval(async () => {
-                            try {
-                                const progRes = await fetch(`/progresso/${job_id}`);
-                                const progData = await progRes.json();
-
-                                if (!progRes.ok) {
-                                    clearInterval(intervalo);
-                                    reject(new Error(progData.detail || "Erro ao verificar progresso."));
-                                    return;
-                                }
-
-                                if (progData.erro) {
-                                    clearInterval(intervalo);
-                                    reject(new Error(progData.status || "Falha na conversão."));
-                                    return;
-                                }
-
-                                renderizarBarraProgresso(progData.progresso, progData.status);
-
-                                if (progData.concluido) {
-                                    clearInterval(intervalo);
-                                    renderizarBarraProgresso(100, "Download iniciado!", "#10b981");
-                                    window.location.href = `/baixar/${job_id}`;
-                                    resolve();
-                                }
-                            } catch (err) {
-                                clearInterval(intervalo);
-                                reject(err);
-                            }
-                        }, 1500);
-                    });
-                } catch (erro) {
-                    renderizarBarraProgresso(100, erro.message || "Erro inesperado.", "#dc2626");
-                } finally {
-                    if (btnSubmit) {
-                        btnSubmit.disabled = false;
-                        btnSubmit.innerHTML = textoOriginalBotao;
-                    }
-                }
+                carregarPrevia(urlYoutube.value);
+                mostrarAviso('Vídeo identificado', 'A reprodução está disponível pelo player oficial. Não existe uma API pública do YouTube que entregue o arquivo para conversão universal em MP3 ou MP4.');
             });
         }
-    </script>
+        </script>
 
                   
   
