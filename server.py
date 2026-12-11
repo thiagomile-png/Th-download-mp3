@@ -14,6 +14,12 @@ from fastapi.staticfiles import StaticFiles
 
 APP_DIR = Path(__file__).resolve().parent
 
+YT_MAIN = "youtube.com"
+YT_WWW = "www." + YT_MAIN
+YT_MOBILE = "m." + YT_MAIN
+YT_SHORT = "youtu.be"
+YT_SHORT_WWW = "www." + YT_SHORT
+
 app = FastAPI(title="ThDownload API", version="3.1.0")
 app.add_middleware(
     CORSMiddleware,
@@ -32,18 +38,12 @@ def validar_link_youtube(url: str) -> str:
         raise HTTPException(status_code=400, detail="Link inválido.")
 
     host = (parsed.hostname or "").lower()
-    hosts = {
-        "youtube.com",
-        "https://youtube.com",
-        "https://youtube.com",
-        "youtu.be",
-        "www.youtu.be",
-    }
+    hosts = {YT_MAIN, YT_WWW, YT_MOBILE, YT_SHORT, YT_SHORT_WWW}
     if parsed.scheme not in {"http", "https"} or host not in hosts:
         raise HTTPException(status_code=400, detail="Informe um link válido do YouTube.")
 
     video_id = ""
-    if host.endswith("youtu.be"):
+    if host.endswith(YT_SHORT):
         video_id = parsed.path.strip("/").split("/")[0]
     elif parsed.path == "/watch":
         video_id = urllib.parse.parse_qs(parsed.query).get("v", [""])[0]
@@ -60,6 +60,10 @@ def validar_link_youtube(url: str) -> str:
     return video_id
 
 
+def montar_url_canonica(video_id: str) -> str:
+    return f"https://{YT_WWW}/watch?v={video_id}"
+
+
 def limpar_pasta(caminho: str):
     shutil.rmtree(caminho, ignore_errors=True)
 
@@ -73,8 +77,9 @@ def health():
 def youtube_info(payload: dict):
     url = str(payload.get("url") or "").strip()
     video_id = validar_link_youtube(url)
-    canonical_url = f"https://youtube.com{video_id}"
-    endpoint = "https://youtube.com?" + urllib.parse.urlencode(
+    canonical_url = montar_url_canonica(video_id)
+    oembed_base = f"https://{YT_WWW}/oembed?"
+    endpoint = oembed_base + urllib.parse.urlencode(
         {"url": canonical_url, "format": "json"}
     )
     try:
@@ -102,7 +107,7 @@ def youtube_info(payload: dict):
 def download_mp3(payload: dict, background_tasks: BackgroundTasks):
     url = str(payload.get("url") or "").strip()
     video_id = validar_link_youtube(url)
-    canonical_url = f"https://youtube.com{video_id}"
+    canonical_url = montar_url_canonica(video_id)
 
     temp_dir = tempfile.mkdtemp(prefix="thdownload_")
     output_template = os.path.join(temp_dir, "%(title)s.%(ext)s")
