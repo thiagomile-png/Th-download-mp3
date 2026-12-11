@@ -20,7 +20,7 @@ YT_MOBILE = "m." + YT_MAIN
 YT_SHORT = "youtu.be"
 YT_SHORT_WWW = "www." + YT_SHORT
 
-app = FastAPI(title="ThDownload API", version="3.1.0")
+app = FastAPI(title="ThDownload API", version="3.2.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -29,7 +29,6 @@ app.add_middleware(
     allow_headers=["*"],
     expose_headers=["Content-Disposition"],
 )
-
 
 def validar_link_youtube(url: str) -> str:
     try:
@@ -59,19 +58,15 @@ def validar_link_youtube(url: str) -> str:
         )
     return video_id
 
-
 def montar_url_canonica(video_id: str) -> str:
     return f"https://{YT_WWW}/watch?v={video_id}"
-
 
 def limpar_pasta(caminho: str):
     shutil.rmtree(caminho, ignore_errors=True)
 
-
 @app.get("/health")
 def health():
     return {"status": "ok", "service": "ThDownload", "modo": "youtube-mp3"}
-
 
 @app.post("/info")
 def youtube_info(payload: dict):
@@ -84,7 +79,7 @@ def youtube_info(payload: dict):
     )
     try:
         request = urllib.request.Request(
-            endpoint, headers={"User-Agent": "ThDownload/3.1"}
+            endpoint, headers={"User-Agent": "ThDownload/3.2"}
         )
         with urllib.request.urlopen(request, timeout=15) as response:
             data = json.loads(response.read().decode("utf-8"))
@@ -102,10 +97,13 @@ def youtube_info(payload: dict):
             detail="O YouTube não disponibilizou a prévia deste vídeo. Verifique o link e a disponibilidade pública.",
         )
 
-
 @app.post("/download-mp3")
 def download_mp3(payload: dict, background_tasks: BackgroundTasks):
     url = str(payload.get("url") or "").strip()
+    qualidade = str(payload.get("qualidade") or "192").strip()
+    if qualidade not in {"64", "128", "192", "256", "320"}:
+        qualidade = "192"
+
     video_id = validar_link_youtube(url)
     canonical_url = montar_url_canonica(video_id)
 
@@ -123,7 +121,7 @@ def download_mp3(payload: dict, background_tasks: BackgroundTasks):
             {
                 "key": "FFmpegExtractAudio",
                 "preferredcodec": "mp3",
-                "preferredquality": "192",
+                "preferredquality": qualidade,
             }
         ],
     }
@@ -154,7 +152,6 @@ def download_mp3(payload: dict, background_tasks: BackgroundTasks):
             status_code=502,
             detail=f"Não foi possível baixar ou converter o áudio: {str(e)}",
         )
-
 
 # Servir o site estático, se index.html estiver na mesma pasta.
 if (APP_DIR / "index.html").is_file():
