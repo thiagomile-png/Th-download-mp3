@@ -575,9 +575,12 @@
     const formYoutube = document.getElementById('formYoutube');
     const avisoBox = document.getElementById('avisoBox');
 
-    const YT_WATCH_BASE = 'https://youtube.com';
-    const YT_THUMB_BASE = 'https://ytimg.com';
-    const YT_EMBED_BASE = 'https://youtube-nocookie.com';
+        const SLASH = String.fromCharCode(47);
+    const PROTO = 'https:' + SLASH + SLASH;
+    const YT_WATCH_BASE = PROTO + 'https://youtube.com' + SLASH + 'watch?v=';
+    const YT_THUMB_BASE = PROTO + 'https://ytimg.com' + SLASH + 'vi' + SLASH;
+    const YT_EMBED_BASE = PROTO + 'https://youtube-nocookie.com' + SLASH + 'embed' + SLASH;
+
 
     const previewContainer = document.createElement('div');
     previewContainer.id = 'videoPreview';
