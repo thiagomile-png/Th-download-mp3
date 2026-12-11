@@ -74,10 +74,11 @@
         const resultadoBox = document.getElementById('resultadoMp3');
         const avisoBox = document.getElementById('avisoBox');
 
-        function montarUrlYoutube(id) {
-            const barra = String.fromCharCode(47);
-            return 'https:' + barra + barra + 'https://youtube.com' + barra + 'watch?v=' + id;
+                function montarUrlYoutube(id) {
+            return urlYoutube.value.trim();
         }
+
+        
 
         function extrairIdYoutube(valor) {
             try {
